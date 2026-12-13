@@ -1,4 +1,22 @@
+# macOS and editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Node.js dependencies and logs
+node_modules/
+app/node_modules/
+npm-debug.log*
+*.log
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
 terraform.tfvars
+
+# Terraform local cache, state and plans
 .terraform/
 *.tfstate
 *.tfstate.*
+*.tfplan
