@@ -26,15 +26,25 @@ The service listens on port `3000` by default.
 
 ## Run locally
 
-Requires Node.js and npm.
+Requires Node.js 20+ and npm.
 
 ```bash
 cd app
 npm ci
+npm test
 npm start
 ```
 
-Open [http://localhost:3000/health](http://localhost:3000/health) to check the service.
+Open [http://localhost:3000/health](http://localhost:3000/health) to check the service. The tests use Node's built-in test runner and an ephemeral local port; they do not require AWS or Dynatrace credentials.
+
+## Build the container locally
+
+From the repository root:
+
+```bash
+docker build -f app/dockerfile -t ecs-dynatrace-app:local app/
+docker run --rm -p 3000:3000 ecs-dynatrace-app:local
+```
 
 ## Repository structure
 
