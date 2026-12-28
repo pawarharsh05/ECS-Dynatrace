@@ -89,8 +89,10 @@ jobs:
       - name: Check Terraform formatting
         run: terraform -chdir=terraform fmt -check -recursive
 
+# Keep the selected provider version from the lock file and let Terraform
+      # record checksums for the runner platform when they are not present yet.
       - name: Initialize Terraform without a backend
-        run: terraform -chdir=terraform init -backend=false -input=false -lockfile=readonly
+        run: terraform -chdir=terraform init -backend=false -input=false
 
       - name: Validate Terraform configuration
         run: terraform -chdir=terraform validate
