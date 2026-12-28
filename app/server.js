@@ -18,6 +18,13 @@ app.get("/health", (_req, res) => {
   });
 });
 
+// Keep readiness separate so traffic routing can evolve independently of liveness.
+app.get("/ready", (_req, res) => {
+  res.status(200).json({
+    status: "ready"
+  });
+});
+
 app.get("/api", (_req, res) => {
   res.json({
     service: "ecs-dynatrace-node-app",
