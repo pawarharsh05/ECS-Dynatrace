@@ -47,6 +47,15 @@ test("GET /health returns healthy status", async (t) => {
   assert.deepEqual(JSON.parse(body), { status: "healthy" });
 });
 
+test("GET /ready returns a readiness response", async (t) => {
+  const baseUrl = await startServer(t);
+  const { response, body } = await request(`${baseUrl}/ready`);
+
+  assert.equal(response.statusCode, 200);
+  assert.ok(response.headers["content-type"].includes("application/json"));
+  assert.deepEqual(JSON.parse(body), { status: "ready" });
+});
+
 test("GET /api returns service metadata and an ISO timestamp", async (t) => {
   const baseUrl = await startServer(t);
   const { response, body } = await request(`${baseUrl}/api`);
