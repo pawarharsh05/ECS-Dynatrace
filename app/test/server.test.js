@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
-const app = require("../app/server");
+const app = require("../server");
 
 async function startServer(t) {
   const server = app.listen(0, "127.0.0.1");
