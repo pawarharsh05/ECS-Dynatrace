@@ -1,0 +1,96 @@
+name: ECS Dynatrace CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecs-dynatrace-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application:
+    name: Test and smoke test application container
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: app
+        run: npm test
+
+      - name: Build container image
+        run: docker build --file app/dockerfile --tag ecs-dynatrace-app:${{ github.sha }} app
+
+      - name: Smoke test container endpoints
+        run: |
+          set -euo pipefail
+          container_name="ecs-dynatrace-ci-${GITHUB_RUN_ID}"
+          docker run --detach --rm \
+            --name "$container_name" \
+            --publish 127.0.0.1:3000:3000 \
+            "ecs-dynatrace-app:${GITHUB_SHA}"
+
+          cleanup() {
+            docker stop "$container_name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          ready=false
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent "http://127.0.0.1:3000/health" >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" != true ]; then
+            docker logs "$container_name"
+            echo "Container did not become healthy within 20 seconds." >&2
+            exit 1
+          fi
+
+          curl --fail --silent --show-error "http://127.0.0.1:3000/ready" \
+            | grep --fixed-strings '"status":"ready"'
+
+  terraform:
+    name: Validate Terraform configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Check Terraform formatting
+        run: terraform -chdir=terraform fmt -check -recursive
+
+      - name: Initialize Terraform without a backend
+        run: terraform -chdir=terraform init -backend=false -input=false -lockfile=readonly
+
+      - name: Validate Terraform configuration
+        run: terraform -chdir=terraform validate
