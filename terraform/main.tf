@@ -380,7 +380,7 @@ resource "aws_lb_target_group" "app" {
   vpc_id      = aws_vpc.main.id
 
   health_check {
-    path                = "/health"
+    path                = "/ready"
     protocol            = "HTTP"
     port                = "3000"
     healthy_threshold   = 2

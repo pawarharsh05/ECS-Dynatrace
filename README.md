@@ -21,8 +21,11 @@ The service listens on port `3000` by default.
 | Endpoint | Purpose |
 | --- | --- |
 | `/` | Returns a basic service message and environment. |
-| `/health` | Health-check response used by the load balancer. |
+| `/health` | Container health check: confirms the application process can serve HTTP requests. |
+| `/ready` | ALB target-group health check: controls whether the task receives user traffic. |
 | `/api` | Returns service metadata and the current timestamp. |
+
+The ECS container health check uses `/health`, while the Application Load Balancer uses `/ready`. Keep liveness and readiness separate so a future dependency-aware readiness check can remove a task from traffic without conflating that condition with process health.
 
 ## Run locally
 
@@ -35,7 +38,7 @@ npm test
 npm start
 ```
 
-Open [http://localhost:3000/health](http://localhost:3000/health) to check the service. The tests use Node's built-in test runner and an ephemeral local port; they do not require AWS or Dynatrace credentials.
+Open [http://localhost:3000/health](http://localhost:3000/health) or [http://localhost:3000/ready](http://localhost:3000/ready) to check the service. The tests use Node's built-in test runner and an ephemeral local port; they do not require AWS or Dynatrace credentials.
 
 ## Build the container locally
 
