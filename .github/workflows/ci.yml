@@ -73,6 +73,21 @@ jobs:
           curl --fail --silent --show-error "http://127.0.0.1:3000/ready" \
             | grep --fixed-strings '"status":"ready"'
 
+          health_status=""
+          for attempt in $(seq 1 15); do
+            health_status="$(docker inspect --format='{{.State.Health.Status}}' "$container_name")"
+            if [ "$health_status" = "healthy" ]; then
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$health_status" != "healthy" ]; then
+            docker inspect --format='{{json .State.Health}}' "$container_name"
+            echo "Docker HEALTHCHECK did not report healthy." >&2
+            exit 1
+          fi
+
   terraform:
     name: Validate Terraform configuration
     runs-on: ubuntu-latest

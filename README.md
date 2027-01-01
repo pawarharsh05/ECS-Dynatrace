@@ -25,7 +25,7 @@ The service listens on port `3000` by default.
 | `/ready` | ALB target-group health check: controls whether the task receives user traffic. |
 | `/api` | Returns service metadata and the current timestamp. |
 
-The ECS container health check uses `/health`, while the Application Load Balancer uses `/ready`. Keep liveness and readiness separate so a future dependency-aware readiness check can remove a task from traffic without conflating that condition with process health.
+The ECS container health check and Docker image health check use `/health`, while the Application Load Balancer uses `/ready`. During SIGTERM or SIGINT shutdown, the app changes `/ready` to HTTP 503 before closing its listener so the ALB can stop routing new traffic while in-flight requests drain. Each response includes a server-generated `X-Request-ID`; one structured JSON log is emitted per completed request, with query strings excluded to avoid logging tokens.
 
 ## Run locally
 

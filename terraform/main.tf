@@ -227,9 +227,10 @@ resource "aws_ecs_task_definition" "app" {
     },
 
     {
-      name      = "nodejs-app"
-      image     = "${aws_ecr_repository.app.repository_url}:latest"
-      essential = true
+      name        = "nodejs-app"
+      image       = "${aws_ecr_repository.app.repository_url}:latest"
+      essential   = true
+      stopTimeout = 60
 
       portMappings = [
         {
@@ -409,6 +410,11 @@ resource "aws_ecs_service" "app" {
 
   desired_count = 1
   launch_type   = "FARGATE"
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   network_configuration {
     subnets          = aws_subnet.public[*].id
