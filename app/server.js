@@ -1,9 +1,33 @@
 const express = require("express");
+const { randomUUID } = require("node:crypto");
+const { performance } = require("node:perf_hooks");
 
 const app = express();
 const PORT = Number.parseInt(process.env.PORT || "3000", 10);
 
 app.disable("x-powered-by");
+
+// Attach a server-generated correlation ID and emit one structured log per response.
+app.use((req, res, next) => {
+  const requestId = randomUUID();
+  const startedAt = performance.now();
+
+  res.setHeader("X-Request-ID", requestId);
+  res.on("finish", () => {
+    // Exclude the query string: it may contain tokens or other sensitive values.
+    console.log(JSON.stringify({
+      event: "http_request",
+      request_id: requestId,
+      method: req.method,
+      path: req.path,
+      status_code: res.statusCode,
+      duration_ms: Number((performance.now() - startedAt).toFixed(2))
+    }));
+  });
+
+  next();
+});
+
 
 app.get("/", (_req, res) => {
   res.json({
