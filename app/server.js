@@ -6,6 +6,7 @@ const app = express();
 const PORT = Number.parseInt(process.env.PORT || "3000", 10);
 
 app.disable("x-powered-by");
+app.locals.isShuttingDown = false;
 
 // Attach a server-generated correlation ID and emit one structured log per response.
 app.use((req, res, next) => {
@@ -44,9 +45,11 @@ app.get("/health", (_req, res) => {
 
 // Keep readiness separate so traffic routing can evolve independently of liveness.
 app.get("/ready", (_req, res) => {
-  res.status(200).json({
-    status: "ready"
-  });
+  if (app.locals.isShuttingDown) {
+    return res.status(503).json({ status: "shutting_down" });
+  }
+
+  return res.status(200).json({ status: "ready" });
 });
 
 app.get("/api", (_req, res) => {
@@ -63,7 +66,14 @@ if (require.main === module) {
   });
 
   const shutdown = (signal) => {
-    console.log(`${signal} received; closing HTTP server`);
+    if (app.locals.isShuttingDown) {
+      return;
+    }
+
+    // Fail ALB readiness before closing the listener so traffic can drain.
+    app.locals.isShuttingDown = true;
+    console.log(`${signal} received; marking the app unready and closing HTTP server`);
+
     server.close((error) => {
       if (error) {
         console.error("Failed to close HTTP server cleanly:", error);
