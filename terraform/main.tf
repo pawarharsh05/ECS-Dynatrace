@@ -227,9 +227,9 @@ resource "aws_ecs_task_definition" "app" {
     },
 
     {
-      name       = "nodejs-app"
-      image      = "${aws_ecr_repository.app.repository_url}:latest"
-      essential  = true
+      name        = "nodejs-app"
+      image       = "${aws_ecr_repository.app.repository_url}:latest"
+      essential   = true
       stopTimeout = 60
 
       portMappings = [
