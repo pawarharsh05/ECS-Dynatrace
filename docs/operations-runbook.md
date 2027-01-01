@@ -15,8 +15,8 @@ This runbook covers the demo service deployed to Amazon ECS on AWS Fargate. Terr
 The application exposes:
 
 - `GET /` — basic service status and runtime environment.
-- `GET /health` — liveness endpoint used by the ALB target group and ECS container health check.
-- `GET /ready` — readiness endpoint for deployment smoke tests and future traffic-readiness checks.
+- `GET /health` — liveness endpoint used by the Docker and ECS container health checks.
+- `GET /ready` — ALB readiness endpoint; returns HTTP 503 after the app begins shutdown.
 - `GET /api` — service metadata and an ISO-8601 timestamp.
 
 Check the target group and service after deployment:
@@ -27,7 +27,14 @@ aws ecs list-tasks --cluster <cluster-name> --service-name <service-name>
 aws elbv2 describe-target-health --target-group-arn <target-group-arn>
 ```
 
-The container health check calls the local `/health` endpoint. The ALB target group independently checks the same route. A healthy ECS task does not by itself guarantee that the ALB target is healthy; inspect both states.
+The Docker and ECS container health checks call `/health`. The ALB target group independently checks `/ready`. A healthy ECS task does not by itself guarantee that the ALB target is healthy; inspect both states. During SIGTERM or SIGINT, the app marks itself unready before closing its listener so the ALB can remove the target from traffic while existing requests finish.
+
+
+## Request correlation and graceful shutdown
+
+Every response includes a server-generated `X-Request-ID`. The application emits a JSON access-log record when the response finishes, with the request ID, method, path, status code, and duration in milliseconds. Query strings are deliberately omitted because they can carry access tokens or other sensitive values. Use the response header to locate the matching record in the ECS CloudWatch log stream.
+
+The ECS task definition sets a 60-second container stop timeout. When ECS sends SIGTERM, the application first changes `/ready` to HTTP 503 and then closes the HTTP listener. The ALB target group can therefore stop routing new requests while the server finishes in-flight connections, subject to the configured task stop timeout. The ECS deployment circuit breaker is enabled with rollback so a deployment that cannot reach steady state is automatically rolled back.
 
 ## Common failure checks
 
